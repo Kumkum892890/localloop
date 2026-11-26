@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
+import userRoutes from "./routes/userRoutes.js";
+import shopRoutes from "./routes/shopRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -9,7 +11,9 @@ const app = express();
 //middleware
 app.use(cors());
 app.use(express.json());
-
+//user routes
+app.use("/api/users", userRoutes);
+app.use("/api/shops", shopRoutes);
 //test api
 app.get("/", (req, res) => {
     res.send("welcome to localloop Backend");

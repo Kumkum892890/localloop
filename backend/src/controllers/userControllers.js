@@ -1,11 +1,12 @@
-import user from "../models/userModels.js";
-import user from "../models/userModels.js";
+import User from "../models/userModels.js";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import user from "../models/userModels.js";
 
 
 const generateToken = (user) =>{
     return jwt.sign(
-        {id : user_id , role : user.role},
+        {id : user._id , role : user.role},
         process.env.JWT_SECRET,
         {expiresIn : "7d"}
     );
@@ -14,7 +15,7 @@ const generateToken = (user) =>{
 //REGISTER USER
 export const registerUser = async (req , res) =>{
     try{
-        const{name , email , phone , password, address} = req.body;
+        const{name , email , phone , password, address,role} = req.body;
         if(!name || !email ||!phone ||!password){
             return res.status(400).json({
                 success: false,
@@ -27,20 +28,20 @@ export const registerUser = async (req , res) =>{
                 message :"password must be at least 6 characters !",
             });
         }
-        const existingUser = await user.findOne({email});
+        const existingUser = await User.findOne({email});
         if(existingUser){
             return res.status(409).json({
                 success: false,
                 message:"Email registered  already !",
             });
         }
-        const user = await user.create({
+        const user = await User.create({
             name , 
             email,
             phone,
             password,
             address,
-            role :"customer",
+            role : role ||"customer",
                 });
                 const token = generateToken(user);
 
@@ -49,13 +50,14 @@ export const registerUser = async (req , res) =>{
                     message:"user registerd successfully !!",
                     token, 
                     user: {
-                        id : user_id,
+                        id : user._id,
                         name: user.name,
                         email: user.email,
                         role: user.role,
                     },
                 });
     } catch(error){
+        console.log("REGISTER ERROR:", error);
         res.status(500).json({
             success:false,
             message:"error message",
@@ -67,14 +69,14 @@ export const registerUser = async (req , res) =>{
 export const loginUser = async(req, res) =>{
     try{
         const{email , password}  = req.body;
-        if(!email ||!password){
+        const user = await User.findOne({email});
+        if(!user){
             return res.status(400).json({
                 success:false,
                 message:"Email and passowrd are required information",
             });
         }
-        const isMatch = await
-        user.comparePassword(password);
+        const isMatch = await bcrypt.compare(password , user.password);
 
         if(!isMatch){
             return res.status(401).json({
@@ -82,14 +84,14 @@ export const loginUser = async(req, res) =>{
                 message : "invalid email or password",
             });
         }
-        const token = generateToken(user);
+        const token = generateToken(user._id);
         res.status(200).json({
             success:true,
             message: "login successfully !!!",
             token ,
             user:{
-                id : user_id,
-                name : user.nmae,
+                id : user._id,
+                name : user.name,
                 email : user.email,
                 role: user.role,
             },
@@ -97,9 +99,55 @@ export const loginUser = async(req, res) =>{
 
     }
     catch(error){
+        console.log("LOGIN ERROR",error)
         res.status(500).json({
             success:false,
-            message:"error message",
+            message:"error.message",
         })
+    }
+};
+
+export const getMyProfile = async(req , res) =>{
+    try{
+        const user = await
+        User.findById(req.user.id).select("-password");
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                message :"user not found"
+            });
+        }
+        res.status(200).json({
+            success:true,
+            message :"profile fetch sucessfully",
+        });
+    }
+    catch(error){
+        console.error("profile Error:", error);
+        res.status(500).json({
+            success :false,
+            message :"error.message"
+        });
+    }
+};
+export const getUserProfile = async(req, res) =>{
+    try{
+        const user = await user.findById(req.user.id).select("-password");
+        if(!user){
+            return res.status(404).json({
+                success:false, 
+                message:"user not found"
+            });
+        }
+        res.status(200).json({
+            success: true,
+            message:"user"
+        });
+    }
+    catch(error){
+        res.status(500).json({
+            success:false,
+            message : error.message
+        });
     }
 };
